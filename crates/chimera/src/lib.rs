@@ -37,6 +37,7 @@ pub mod voice {
 }
 
 pub mod analysis {
+    pub mod bioacoustic;
     pub mod fft;
     pub mod lpc;
     pub mod pitch;
