@@ -317,6 +317,15 @@ export function airwayTransfer(m: AirwayModel, artic: HumanArtic): { freqs: numb
 
 // ------------------------------------------------------------------ creatures
 
+/** One of a creature's calls rendered offline, from these performer settings, as a 16-bit mono WAV. */
+export function creatureRenderWav(id: string, callId: string, params?: Record<string, number>, sampleRate = 48000): Blob {
+  const r = call<{ wav: string; seconds: number; sampleRate: number }>("creatureRender", { id, call: callId, params: params ?? {}, fs: sampleRate });
+  const bin = atob(r.wav);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: "audio/wav" });
+}
+
 /** A creature's telemetry right after construction at these settings (drawn before audio starts). */
 export function creaturePreview(id: string, params?: Record<string, number>): CreatureTelemetry {
   return call("creaturePreview", { id, params: params ?? {} });

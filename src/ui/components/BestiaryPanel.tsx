@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { useStore } from "../store.ts";
-import { CREATURES, creatureById } from "../../wasm/engine.ts";
+import { CREATURES, creatureById, creatureRenderWav } from "../../wasm/engine.ts";
 import type { CreatureDef } from "../../wasm/types.ts";
 import { useLiveCreature } from "../creatureLive.ts";
 import { Keys, MidiButton } from "./Keys.tsx";
@@ -11,6 +11,7 @@ import { Chip, Screen } from "./Screen.tsx";
 import { EncoderPages, type EncoderPage } from "./Encoder.tsx";
 import { Spectrogram } from "./Spectrogram.tsx";
 import { CreatureTubes } from "./CreatureTubes.tsx";
+import { CreatureScope } from "./CreatureScope.tsx";
 
 /** Thumbnail: the creature's outline in blue with its airway traced in amber. */
 const Thumb = memo(function Thumb({ def }: { def: CreatureDef }) {
@@ -29,18 +30,35 @@ const Thumb = memo(function Thumb({ def }: { def: CreatureDef }) {
   );
 });
 
+/** The great apes get a section of their own; everything else keeps its place. */
+const GROUPS: { label: string; members: (c: CreatureDef) => boolean }[] = [
+  { label: "Animals", members: (c) => c.group !== "primate" },
+  { label: "Great apes", members: (c) => c.group === "primate" },
+];
+
 function Gallery() {
   const creature = useStore((s) => s.creature);
   const setCreature = useStore((s) => s.setCreature);
   return (
     <div className="specimens">
-      {CREATURES.map((c) => (
-        <button key={c.id} className={`specimen${c.id === creature ? " on" : ""}`} onClick={() => setCreature(c.id)} aria-pressed={c.id === creature}>
-          <Thumb def={c} />
-          <span className="specimen-name">{c.name}</span>
-          <span className="specimen-latin">{c.latin}</span>
-        </button>
-      ))}
+      {GROUPS.map((g) => {
+        const members = CREATURES.filter(g.members);
+        if (!members.length) return null;
+        return (
+          <section key={g.label} className="specimen-group" style={{ flexGrow: members.length }} aria-label={g.label}>
+            <h3 className="specimen-group-label">{g.label}</h3>
+            <div className="specimen-grid" style={{ gridTemplateColumns: `repeat(${members.length}, minmax(0, 1fr))` }}>
+              {members.map((c) => (
+                <button key={c.id} className={`specimen${c.id === creature ? " on" : ""}`} onClick={() => setCreature(c.id)} aria-pressed={c.id === creature}>
+                  <Thumb def={c} />
+                  <span className="specimen-name">{c.name}</span>
+                  <span className="specimen-latin">{c.latin}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -63,6 +81,27 @@ function CallActions({ def }: { def: CreatureDef }) {
     playCall(id);
   };
   const again = sounding ?? (def.calls.find((c) => c.id === last) ?? def.calls[0])?.id;
+  const cparams = useStore((s) => s.cparams[def.id]);
+  const [exporting, setExporting] = useState(false);
+  // render the last call offline (the same physics, deterministic) and download it as a WAV
+  const exportWav = () => {
+    if (!again || exporting) return;
+    setExporting(true);
+    // let the button repaint before the (blocking) render
+    setTimeout(() => {
+      try {
+        const blob = creatureRenderWav(def.id, again, cparams ?? {});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `chimera-${def.id}-${again}.wav`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } finally {
+        setExporting(false);
+      }
+    }, 0);
+  };
   return (
     <ActionBar label="Calls" onSpace={() => again && press(again)}>
       {def.calls.map((c) => (
@@ -70,6 +109,9 @@ function CallActions({ def }: { def: CreatureDef }) {
       ))}
       <Chip on={hold} onClick={() => void toggleBreath()} title="Keep the breath on and shape the sound with the controls">
         Breathe
+      </Chip>
+      <Chip on={exporting} onClick={exportWav} title={`Download ${def.calls.find((c) => c.id === again)?.name ?? "the call"} as a WAV, rendered from your settings`}>
+        {exporting ? "Rendering…" : "Export WAV"}
       </Chip>
     </ActionBar>
   );
@@ -119,7 +161,7 @@ function Params({ def }: { def: CreatureDef }) {
   );
 }
 
-/** Bestiary's right column: the calls, the creatures, the waterfall, the controls, the airway, the keys. */
+/** Bestiary's right column: the calls, the creatures, the waterfall and scope, the controls, the airway, the keys. */
 export function BestiaryRight() {
   const creature = useStore((s) => s.creature);
   const def = creatureById(creature);
@@ -134,6 +176,9 @@ export function BestiaryRight() {
       </Screen>
       <Screen className="s-cparams" title="Controls">
         {def && <Params def={def} />}
+      </Screen>
+      <Screen watch className="s-scope" title="Scope" sub="Wave and spectrum">
+        <CreatureScope />
       </Screen>
       <Screen watch className="s-airway" title="Airway" sub="Each tube unrolled">
         <CreatureTubes />

@@ -2582,11 +2582,12 @@ input[type="range"]::-moz-range-thumb {
    the column the height it was */
 .right-bestiary {
   grid-template-columns: minmax(0, 342fr) minmax(0, 342fr);
-  grid-template-rows: auto minmax(min-content, 196fr) minmax(min-content, 196fr) auto auto;
-  grid-template-areas: "act act" "gallery gallery" "wf airway" "cparams cparams" "keys keys";
+  grid-template-rows: auto minmax(min-content, 196fr) minmax(min-content, 196fr) auto minmax(min-content, 110fr) auto;
+  grid-template-areas: "act act" "gallery gallery" "wf scope" "cparams cparams" "airway airway" "keys keys";
 }
 
 .s-gallery { grid-area: gallery; }
+.s-scope { grid-area: scope; }
 .s-cparams { grid-area: cparams; }
 .s-airway { grid-area: airway; }
 
@@ -2600,9 +2601,37 @@ input[type="range"]::-moz-range-thumb {
   position: absolute;
   inset: 0;
   padding: 4px 14px 12px;
+  display: flex;
+  gap: 14px;
+}
+
+/* groups of specimens (the great apes have their own), each as wide as its members */
+.s-gallery .specimen-group {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  flex-basis: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.s-gallery .specimen-group + .specimen-group {
+  border-left: 1px solid var(--frame);
+  padding-left: 14px;
+}
+
+.s-gallery .specimen-group-label {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.s-gallery .specimen-grid {
+  display: grid;
   gap: 8px;
+  min-height: 0;
 }
 
 .s-gallery .specimen {
@@ -2678,7 +2707,7 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 1100px) {
   .right-bestiary {
     grid-template-rows: none;
-    grid-template-areas: "act act" "gallery gallery" "wf wf" "cparams cparams" "airway airway" "keys keys";
+    grid-template-areas: "act act" "gallery gallery" "wf wf" "scope scope" "cparams cparams" "airway airway" "keys keys";
   }
   .right-bestiary .screen-body {
     min-height: 190px;
@@ -2694,13 +2723,16 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 640px) {
   .right-bestiary {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "act" "gallery" "cparams" "keys" "wf" "airway";
+    grid-template-areas: "act" "gallery" "cparams" "keys" "wf" "scope" "airway";
   }
   .s-gallery .specimens {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-direction: column;
+  }
+  .s-gallery .specimen-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .s-gallery .screen-body {
-    min-height: 300px;
+    min-height: 440px;
   }
 }
 

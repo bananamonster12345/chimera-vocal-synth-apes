@@ -70,4 +70,35 @@ export const CREATURE_VISUALS: Record<string, CreatureVisual> = {
     tubeScale: 3,
     sources: [{ key: "glottis", at: [95, 38], label: "Vocal folds" }, { key: "lips", at: [136, 70], label: "Trunk valve" }],
   },
+  // Original, schematic profiles (facing right, ≈ cm). The air sac is drawn where the great apes'
+  // lateral ventricular sacs reach: down from the larynx into the neck and chest.
+  "gorilla": {
+    view: { x0: -42, x1: 36, y0: -52, y1: 42 },
+    silhouette: [[-36, -52], [-34, -24], [-31, -6], [-24, 12], [-14, 28], [-4, 39], [4, 36], [12, 28], [19, 20], [21, 15], [24, 9], [28, 3], [29, -3], [26, -8], [20, -12], [14, -16], [20, -26], [27, -38], [30, -52]],
+    parts: [{ shade: 0.15, pts: [[13, 16], [15, 17.5], [17, 16], [15, 14.5]] }, { shade: 0.4, pts: [[18, 21], [21, 17], [12, 18], [10, 21]], stroke: true }],
+    tubes: [
+      { tube: "trachea", path: [[-1, -50], [0, -34], [2, -17]], label: "Trachea" },
+      { tube: "pharynx", path: [[2, -17], [3, -9], [5, -1]], label: "Pharynx" },
+      { tube: "oral", path: [[5, -1], [15, -1], [22, -2], [28, -2]], label: "Mouth" },
+      { tube: "nasal", path: [[6, 3], [14, 6], [23, 8]], label: "Nose", inView: false },
+      { tube: "sac", path: [[3, -15], [10, -21], [14, -30], [10, -40], [2, -44]], label: "Air sac" },
+    ],
+    tubeScale: 1.2,
+    sources: [{ key: "glottis", at: [2, -17], label: "Vocal folds" }, { key: "sac", at: [12, -32], label: "Air sac" }],
+  },
+  "orangutan": {
+    view: { x0: -40, x1: 38, y0: -52, y1: 36 },
+    silhouette: [[-34, -52], [-32, -20], [-26, 4], [-16, 22], [-4, 31], [8, 29], [14, 22], [16, 15], [18, 8], [23, 3], [27, -1], [28, -5], [24, -9], [18, -11], [22, -18], [24, -26], [20, -36], [24, -44], [26, -52]],
+    parts: [{ shade: 0.15, pts: [[10, 15], [12, 16.5], [14, 15], [12, 13.5]] }, { shade: 0.35, pts: [[-6, 30], [2, 26], [6, 12], [4, -2], [-2, -12], [-8, 0], [-8, 18]], stroke: true }],
+    tubes: [
+      { tube: "trachea", path: [[-2, -50], [-1, -34], [0, -18]], label: "Trachea" },
+      { tube: "pharynx", path: [[0, -18], [2, -9], [4, -2]], label: "Pharynx" },
+      { tube: "oral", path: [[4, -2], [14, -3], [22, -4], [27, -4]], label: "Mouth and lips" },
+      { tube: "cup", path: [[27, -4], [30, -4], [33, -4]], label: "Hand / leaves", inView: false },
+      { tube: "nasal", path: [[5, 2], [12, 6], [20, 7]], label: "Nose", inView: false },
+      { tube: "sac", path: [[1, -16], [9, -20], [16, -26], [14, -36], [6, -42]], label: "Air sac" },
+    ],
+    tubeScale: 1.2,
+    sources: [{ key: "glottis", at: [0, -18], label: "Vocal folds" }, { key: "sac", at: [15, -30], label: "Air sac" }, { key: "lips", at: [27, -4], label: "Lips (inhaling)" }],
+  },
 };
