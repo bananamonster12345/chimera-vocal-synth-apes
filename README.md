@@ -41,7 +41,10 @@ for tests and the `chimera` CLI.
   rules), Japanese (kana, one mora per note) or Russian; each language is a front end
   ([docs/language-front-ends.md](docs/language-front-ends.md)).
 - **Beatbox**: pads and a step sequencer, every drum an articulatory gesture.
-- **Bestiary**: songbird (two-voice syrinx), seal, alligator and elephant.
+- **Bestiary**: songbird (two-voice syrinx), seal, alligator and elephant, and the great apes: a
+  gorilla and an orangutan with laryngeal air sacs and vocal membranes, checked against published
+  field measurements ([docs/great-apes.md](docs/great-apes.md)). A scope shows each call's waveform
+  and spectrum, and **Export WAV** downloads it.
 - **Duet** (`?show=<id>`): two 3D heads replay a pre-rendered song.
 
 Male, female and child bodies blend continuously. Everything on screen animates from live
@@ -120,6 +123,8 @@ bun tools/musicxml-to-notes.ts score.mxl P1 --out p1.json   # a score's part →
 - [docs/hill-climb/](docs/hill-climb/): the rules and log for tuning the voice one measured
   step at a time.
 - [docs/rig.md](docs/rig.md): the body rig the 3D head can be worn on.
+- [docs/great-apes.md](docs/great-apes.md): the gorilla and orangutan: anatomy, the evidence for
+  every parameter, validation against field measurements, and what is still a guess.
 
 Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md). Agents: see [AGENTS.md](AGENTS.md).
 
