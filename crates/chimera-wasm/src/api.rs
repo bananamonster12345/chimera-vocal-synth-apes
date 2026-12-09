@@ -151,6 +151,26 @@ fn dispatch(st: &mut State, req: &Value) -> Res {
             c.telemetry(&mut t);
             to_json(&t)
         }
+        // A call rendered offline into a 16-bit mono WAV (base64), for export: deterministic, the
+        // same at any block size, and independent of the live audio graph. `params` are the
+        // performer's values the call starts from; `fs` defaults to 48 kHz.
+        "creatureRender" => {
+            let id: String = arg(req, "id")?;
+            let def = chimera::creatures::creature_by_id(&id).ok_or_else(|| format!("no creature {id}"))?;
+            let call_id: String = arg(req, "call")?;
+            let ci = def.call_index(&call_id).ok_or_else(|| format!("{id} has no call {call_id}"))?;
+            let params: std::collections::BTreeMap<String, f64> = arg::<Option<_>>(req, "params")?.unwrap_or_default();
+            let fs: f64 = arg::<Option<f64>>(req, "fs")?.unwrap_or(48000.0).clamp(8000.0, 192000.0);
+            let initial: Vec<(usize, f64)> = params.iter().filter_map(|(k, v)| def.param_index(k).map(|i| (i, *v))).collect();
+            let mut c = CreatureVoice::new(def, fs, &initial);
+            let seconds = (def.calls[ci].keys.last().map_or(0.0, |k| k.t) + 0.5).min(60.0);
+            let mut out = vec![0.0f32; (seconds * fs) as usize];
+            c.play_call(ci, None, 1.0);
+            for chunk in out.chunks_mut(128) {
+                c.render(chunk);
+            }
+            Ok(json!({ "wav": base64(&wav16(&out, fs as u32)), "seconds": seconds, "sampleRate": fs }))
+        }
         // ---------------------------------------------------------------- planning (speech, song)
         "planUtterance" => to_json(&planner::plan_utterance(&arg::<Vec<Segment>>(req, "segments")?, &arg::<PlanOptions>(req, "options")?)),
         // how many planned segments each segment becomes (a diphthong plans as its two vowels),
@@ -238,4 +258,64 @@ pub extern "C" fn chimera_result_ptr() -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn chimera_result_len() -> usize {
     STATE.with(|s| s.borrow().result.len())
+}
+
+/// A mono 16-bit PCM WAV file.
+pub fn wav16(x: &[f32], fs: u32) -> Vec<u8> {
+    let data = (x.len() * 2) as u32;
+    let mut b = Vec::with_capacity(44 + data as usize);
+    b.extend_from_slice(b"RIFF");
+    b.extend_from_slice(&(36 + data).to_le_bytes());
+    b.extend_from_slice(b"WAVEfmt ");
+    b.extend_from_slice(&16u32.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    b.extend_from_slice(&1u16.to_le_bytes()); // mono
+    b.extend_from_slice(&fs.to_le_bytes());
+    b.extend_from_slice(&(fs * 2).to_le_bytes());
+    b.extend_from_slice(&2u16.to_le_bytes());
+    b.extend_from_slice(&16u16.to_le_bytes());
+    b.extend_from_slice(b"data");
+    b.extend_from_slice(&data.to_le_bytes());
+    for v in x {
+        let s = (v.clamp(-1.0, 1.0) * 32767.0).round() as i16;
+        b.extend_from_slice(&s.to_le_bytes());
+    }
+    b
+}
+
+/// Standard base64 (RFC 4648, padded).
+pub fn base64(b: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut s = String::with_capacity(b.len().div_ceil(3) * 4);
+    for c in b.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        s.push(T[(n >> 18) as usize & 63] as char);
+        s.push(T[(n >> 12) as usize & 63] as char);
+        s.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        s.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    s
+}
+
+#[cfg(test)]
+mod export_tests {
+    use super::*;
+
+    #[test]
+    fn base64_matches_rfc_4648() {
+        for (raw, enc) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foob", "Zm9vYg=="), ("fooba", "Zm9vYmE="), ("foobar", "Zm9vYmFy")] {
+            assert_eq!(base64(raw.as_bytes()), enc);
+        }
+    }
+
+    #[test]
+    fn wav16_header_and_samples() {
+        let w = wav16(&[0.0, 1.0, -1.0, 2.0], 48000);
+        assert_eq!(&w[0..4], b"RIFF");
+        assert_eq!(&w[8..16], b"WAVEfmt ");
+        assert_eq!(u32::from_le_bytes(w[24..28].try_into().unwrap()), 48000);
+        assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()), 8);
+        let s: Vec<i16> = w[44..].chunks(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+        assert_eq!(s, [0, 32767, -32767, 32767], "clamped to full scale");
+    }
 }
