@@ -300,7 +300,7 @@ export interface VowelRef {
   back: number;
 }
 
-export type CreatureGroup = "human" | "bird" | "mammal" | "marine" | "reptile" | "amphibian" | "insect" | "crustacean" | "fantasy";
+export type CreatureGroup = "human" | "bird" | "mammal" | "primate" | "marine" | "reptile" | "amphibian" | "insect" | "crustacean" | "fantasy";
 
 export interface ParamDef {
   key: string;

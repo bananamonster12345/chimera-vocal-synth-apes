@@ -17,6 +17,8 @@ pub enum CreatureGroup {
     Human,
     Bird,
     Mammal,
+    /// the great apes (gorilla, orangutan): the Bestiary gives them their own section
+    Primate,
     Marine,
     Reptile,
     Amphibian,
@@ -267,6 +269,38 @@ pub struct CreatureDef {
 }
 
 impl CreatureDef {
+    /// End every call with a key `after` seconds past its last, easing each parameter the call
+    /// moves back (linearly) to its default before playback ends and the performer's values
+    /// return. Call ends otherwise snap the airway's shape back while it still rings, and a
+    /// moving wall radiates: a thump. (A performer away from the defaults still gets a step, but
+    /// then, not mid-ring.) Call before [`Self::resolved`].
+    pub fn settled(mut self, after: f64) -> Self {
+        for c in &mut self.calls {
+            let last_t = c.keys.last().map_or(0.0, |k| k.t);
+            // each parameter the call moves: (key, its last value in the call, its default)
+            let mut moved: Vec<(&'static str, f64, f64)> = Vec::new();
+            for k in &c.keys {
+                for (n, x) in &k.v.0 {
+                    if let Some(p) = self.params.iter().find(|p| p.key == *n)
+                        && p.role.is_none()
+                    {
+                        match moved.iter_mut().find(|(m, _, _)| m == n) {
+                            Some(e) => e.1 = *x,
+                            None => moved.push((p.key, *x, p.default)),
+                        }
+                    }
+                }
+            }
+            // hold each at its last value until the call's last key, then ease to the default
+            let hold: Vec<(&'static str, f64)> = moved.iter().map(|(n, x, _)| (*n, *x)).collect();
+            let mut rest: Vec<(&'static str, f64)> = moved.iter().map(|(n, _, d)| (*n, *d)).collect();
+            rest.push(("gate", 0.0));
+            c.keys.push(CallKey::new(last_t, &hold));
+            c.keys.push(CallKey::new(last_t + after, &rest));
+        }
+        self
+    }
+
     /// Resolve every call's keys against the params and events (call once, after building).
     pub fn resolved(mut self) -> Self {
         for c in &mut self.calls {

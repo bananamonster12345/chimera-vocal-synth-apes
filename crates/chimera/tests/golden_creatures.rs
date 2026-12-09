@@ -192,16 +192,49 @@ fn preview_telemetry_serialises_like_typescript() {
         assert_key_order(name, &text, &params);
         seen += 1;
     }
-    assert_eq!(seen, CREATURES.len());
+    // the fixture recorded the four creatures the TypeScript engine had; later ones (the great
+    // apes) are checked by shape in `later_creatures_serialise_in_the_same_shape`
+    assert_eq!(seen, 4);
 }
 
 #[test]
 fn defs_serialise_like_typescript() {
+    // the TypeScript engine's creatures, compared as it serialised them (the registry has grown
+    // since: those are checked by shape below)
     let u = load("creature-units");
-    let text = serde_json::to_string(&*CREATURES).unwrap();
+    let recorded = u["defs"].as_array().unwrap().len();
+    let text = serde_json::to_string(&CREATURES[..recorded]).unwrap();
     let got: Value = serde_json::from_str(&text).unwrap();
     assert!(same_json(&got, &u["defs"]), "defs differ\n{got}\n{}", u["defs"]);
     assert_key_order("def", &text, &["id", "name", "latin", "group", "blurb", "role", "oversample"]);
+}
+
+#[test]
+fn later_creatures_serialise_in_the_same_shape() {
+    // creatures added after the TypeScript engine: the same fields, in the same order, as the UI
+    // reads them, and telemetry with the same keys
+    let u = load("creature-units");
+    let recorded = u["defs"].as_array().unwrap().len();
+    let reference = u["defs"][0].as_object().unwrap();
+    assert!(CREATURES.len() > recorded, "no later creatures");
+    for def in &CREATURES[recorded..] {
+        let text = serde_json::to_string(def).unwrap();
+        let got: Value = serde_json::from_str(&text).unwrap();
+        for k in reference.keys().filter(|k| *k != "gateTimes") {
+            assert!(got.get(k).is_some(), "{}: no {k}", def.id);
+        }
+        assert_key_order(def.id, &text, &["id", "name", "latin", "group", "blurb", "role", "oversample"]);
+        for c in got["calls"].as_array().unwrap() {
+            for k in ["id", "name", "hint", "keys"] {
+                assert!(c.get(k).is_some(), "{} call: no {k}", def.id);
+            }
+        }
+        let mut v = CreatureVoice::new(def, 48000.0, &[]);
+        let mut t = v.new_telemetry();
+        v.telemetry(&mut t);
+        let tt = serde_json::to_string(&t).unwrap();
+        assert_key_order(def.id, &tt, &["kind", "id", "params", "gate", "outRms", "clock", "tubes", "source", "call"]);
+    }
 }
 
 fn seq_check(label: &str, got: &[f64], reference: &Value) -> f64 {
